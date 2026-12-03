@@ -39,8 +39,8 @@ Conexões ficam fora do git: `.env.supabase-dev` (projeto dev) e `.env.supabase`
 
 ## Backup
 
-`.github/workflows/backup.yml` faz o dump noturno de produção para o R2 e testa a restauração no runner (detalhes e
-restauração no README). O repo é público: dump nunca vai para commit, artifact ou log.
+O dump noturno de produção roda no repo privado `gsubp/controle-financas-backup` (workflow, secret e restauração
+lá). Este repo é público: dump nunca vem para cá. Migração que muda o esquema não exige nada no backup.
 
 ## Versionamento
 
