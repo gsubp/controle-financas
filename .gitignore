@@ -2,7 +2,8 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
-.env
-.env.test
+# Qualquer arquivo de ambiente (.env, .env.test, .env.supabase...) fica fora; só o modelo é versionado.
+.env*
+!.env.example
 .remember/
 src/generated/
