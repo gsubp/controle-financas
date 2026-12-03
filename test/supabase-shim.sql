@@ -12,3 +12,7 @@ create role authenticated nologin;
 
 grant usage on schema public, auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
+
+-- No Supabase real, tabelas novas em public recebem tudo para anon/authenticated por padrão; o shim imita isso
+-- para que os testes peguem uma migração que esqueça o revoke.
+alter default privileges in schema public grant all on tables to anon, authenticated;

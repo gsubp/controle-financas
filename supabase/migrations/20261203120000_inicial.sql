@@ -1,6 +1,18 @@
 -- Esquema do Controle de Finanças no Supabase (substitui as tabelas da v1, criadas pelo Prisma).
 -- O navegador acessa pela Data API com a chave publishable: a proteção é RLS + permissões por coluna + constraints.
 
+-- Trava: o drop abaixo apagaria todos os lançamentos. O `db push` nunca reaplica uma versão, mas reaplicar este arquivo
+-- à mão (psql -f, migration repair) num banco com dados precisa falhar aqui. Ifs aninhados porque o select só pode ser
+-- planejado se a tabela existir.
+do $$
+begin
+  if to_regclass('public."Lancamento"') is not null then
+    if exists (select 1 from "Lancamento") then
+      raise exception 'Migração base: "Lancamento" já tem lançamentos; reaplicá-la apagaria todos os dados.';
+    end if;
+  end if;
+end $$;
+
 drop table if exists "Lancamento", "Usuario", "_prisma_migrations" cascade;
 drop type if exists "TipoLancamento";
 
