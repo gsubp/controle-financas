@@ -1,45 +1,30 @@
 # controle-financas
 
-API do Controle de Finanças: cadastro e login por e-mail e senha, lançamentos de receitas e despesas por usuário
-e resumo mensal. Nest 12 + Prisma 7 + PostgreSQL. O front fica em
-[controle-financas-frontend](https://github.com/gsubp/controle-financas-frontend).
+Banco do Controle de Finanças: migrações do Supabase (Postgres) e testes das políticas de acesso. O site fica em
+[controle-financas-frontend](https://github.com/gsubp/controle-financas-frontend) e é estático: o navegador fala direto
+com o Supabase, e quem garante que cada usuário só alcança os próprios lançamentos é o banco (RLS + permissões).
 
-Design: [docs/superpowers/specs/2026-11-24-controle-financas-design.md](docs/superpowers/specs/2026-11-24-controle-financas-design.md)
+A v1 (API Nest + Prisma) está na tag `v1.0.1`. Design atual:
+[docs/superpowers/specs/2026-12-03-supabase-estatico-design.md](docs/superpowers/specs/2026-12-03-supabase-estatico-design.md)
 
-## Rodando localmente
+## Testes
 
-Requisitos: Node 22.12 (`.nvmrc`) e PostgreSQL.
+Requisito: Node 22.12 (`.nvmrc`). Não precisa de banco: os testes sobem um Postgres em processo (PGlite) com um shim do
+que o Supabase fornece (`auth.users`, `auth.uid()`, papéis `anon` e `authenticated`).
 
 ```bash
 nvm use
 npm install
-cp .env.example .env        # ajuste DATABASE_URL e JWT_SECRET
-cp .env.example .env.test   # DATABASE_URL apontando para o banco controle_financas_test
-npx prisma migrate dev      # cria o banco e aplica as migrações
-npm run start:dev           # http://localhost:3333
+npm test
 ```
 
-## Testes
+## Migrações
 
 ```bash
-npm test           # unitários
-npm run test:e2e   # e2e contra o banco de .env.test (aplica migrações antes)
-npm run lint
+npx supabase migration new <nome>                                  # cria supabase/migrations/<timestamp>_<nome>.sql
+npx supabase db push --dry-run --yes --remote="$DATABASE_URL"      # mostra o que seria aplicado
+npx supabase db push --yes --remote="$DATABASE_URL"                # aplica
 ```
 
-## Rotas
-
-Valores em centavos (inteiro), datas `YYYY-MM-DD`, mês `YYYY-MM`. Tudo exige `Authorization: Bearer <token>`,
-exceto cadastro e login.
-
-| Método | Rota | Descrição |
-|-|-|-|
-| POST | `/auth/cadastro` | `{nome, email, senha}` → `{token, usuario}` |
-| POST | `/auth/login` | `{email, senha}` → `{token, usuario}` |
-| GET | `/auth/me` | usuário logado |
-| GET | `/lancamentos?mes=YYYY-MM` | lançamentos do mês |
-| GET | `/lancamentos/:id` | um lançamento |
-| POST | `/lancamentos` | `{tipo, descricao, categoria, valorCentavos, data}` |
-| PATCH | `/lancamentos/:id` | campos parciais |
-| DELETE | `/lancamentos/:id` | remove |
-| GET | `/resumo?mes=YYYY-MM` | balanço do mês, histórico de 6 meses e despesas por categoria |
+Conexões (fora do git, modelo em `.env.example`): `.env.supabase-dev` para o projeto de desenvolvimento e
+`.env.supabase` para produção. Toda migração passa primeiro pelo projeto dev.
