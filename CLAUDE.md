@@ -37,6 +37,11 @@ Conexões ficam fora do git: `.env.supabase-dev` (projeto dev) e `.env.supabase`
 - `test/supabase-shim.sql` só existe nos testes; no Supabase real esses objetos já existem. `test/banco.ts` aplica o
   shim e as migrações em ordem; `comoUsuario()` imita a Data API (`set local role` + `request.jwt.claims`).
 
+## Backup
+
+`.github/workflows/backup.yml` faz o dump noturno de produção para o R2 e testa a restauração no runner (detalhes e
+restauração no README). O repo é público: dump nunca vai para commit, artifact ou log.
+
 ## Versionamento
 
 Git flow (`main` = produção, `develop` = integração, prefixos `feature/`, `bugfix/`, `release/`, `hotfix/`, tags `v*`).
