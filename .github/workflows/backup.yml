@@ -1,0 +1,66 @@
+# Backup noturno do banco de produção (Supabase) para o R2 (bucket privado).
+# O repo é público: o dump tem e-mails, hashes de senha e lançamentos. Nunca grave o dump no repo, em artifact
+# nem no log (os logs de Actions de repo público são públicos).
+name: Backup
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # 03:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      # Session pooler (IPv4): os runners do GitHub não alcançam o host direto do Supabase, que é só IPv6.
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      DUMP: ${{ runner.temp }}/dump
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Dump (papéis, esquema e dados)
+        run: |
+          # O GitHub só mascara o secret inteiro; mascara também a senha sozinha.
+          echo "::add-mask::$(sed -E 's#^[^:]+://[^:]+:([^@]+)@.*#\1#' <<< "$SUPABASE_DB_URL")"
+          mkdir -p "$DUMP"
+          npx supabase db dump --remote="$SUPABASE_DB_URL" -f "$DUMP/roles.sql" --role-only
+          npx supabase db dump --remote="$SUPABASE_DB_URL" -f "$DUMP/schema.sql"
+          npx supabase db dump --remote="$SUPABASE_DB_URL" -f "$DUMP/data.sql" --data-only --use-copy \
+            -x storage.buckets_vectors -x storage.vector_indexes
+
+      - name: Envia para o R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          arquivo="controle-financas-$(date -u +%Y-%m-%dT%H%MZ).tar.gz"
+          tar -czf "$RUNNER_TEMP/$arquivo" -C "$DUMP" roles.sql schema.sql data.sql
+          aws s3 cp "$RUNNER_TEMP/$arquivo" "s3://${{ vars.R2_BUCKET }}/$arquivo" \
+            --endpoint-url "${{ vars.R2_ENDPOINT }}" --only-show-errors
+          echo "enviado: $arquivo"
+
+      # Depois do envio: um dump que não restaura deixa o job vermelho (e o GitHub manda e-mail), mas fica guardado.
+      - name: Confere que o backup restaura (Supabase local no runner)
+        run: |
+          npx supabase init --workdir "$RUNNER_TEMP/restaura"
+          npx supabase db start --workdir "$RUNNER_TEMP/restaura"
+          psql --quiet --single-transaction --variable ON_ERROR_STOP=1 --variable VERBOSITY=terse \
+            --file "$DUMP/roles.sql" --file "$DUMP/schema.sql" \
+            --command 'SET session_replication_role = replica' --file "$DUMP/data.sql" \
+            --dbname 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' > /dev/null
+          psql -Atc 'select 1 from public."Lancamento" limit 0' 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
