@@ -26,5 +26,10 @@ npx supabase db push --dry-run --yes --remote="$DATABASE_URL"      # mostra o qu
 npx supabase db push --yes --remote="$DATABASE_URL"                # aplica
 ```
 
-Conexões (fora do git, modelo em `.env.example`): `.env.supabase-dev` para o projeto de desenvolvimento e
-`.env.supabase` para produção. Toda migração passa primeiro pelo projeto dev.
+Conexão (fora do git, modelo em `.env.example`): `.env.supabase` com a string de produção. Não há projeto de
+desenvolvimento: toda migração passa por `npm test` (PGlite) e pelo `--dry-run` antes de ir a produção.
+
+## Backup
+
+Backup noturno de produção no repo **privado** [controle-financas-backup](https://github.com/gsubp/controle-financas-backup)
+(o workflow roda lá; o README de lá explica como restaurar). Este repo é público: dump nunca vem para cá.
