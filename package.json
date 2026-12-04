@@ -1,6 +1,6 @@
 {
   "name": "controle-financas",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Banco do Controle de Finanças: migrações do Supabase e testes das políticas",
   "private": true,
   "type": "module",
