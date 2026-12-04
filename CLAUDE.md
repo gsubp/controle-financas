@@ -30,6 +30,9 @@ apagadas no fim.
 - A chave publishable é pública. A proteção é: `revoke` de tudo para `anon`; `authenticated` com `select`/`delete` na
   tabela e `insert`/`update` **só nas colunas** editáveis; RLS com `"usuarioId" = (select auth.uid())` nas quatro
   operações. `usuarioId` vem de `default auth.uid()` — nunca é enviado pelo cliente.
+- Funções chamadas pela Data API (`rpc`, ex.: `saldo_antes`) são `security invoker` (o RLS vale dentro delas), com
+  `set search_path = ''` e nomes qualificados; `execute` é revogado de `public` e `anon` (o Postgres dá a `public` por
+  padrão) e concedido só a `authenticated`.
 - As regras de validação são `CHECK` com nome (`categoria_do_tipo`, `valor_faixa`, `data_faixa`, `descricao_tamanho`);
   o front traduz esses nomes em mensagens, então renomear uma constraint quebra a mensagem lá.
 - Nomes de tabela/colunas em camelCase entre aspas (herdados da v1) e categorias com acento: o front usa os mesmos

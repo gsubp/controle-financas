@@ -95,6 +95,21 @@ describe('políticas do Lancamento', () => {
     }
   });
 
+  it('saldo_antes soma receitas − despesas do próprio usuário antes do dia; anon não executa', async () => {
+    const SALDO = 'select public.saldo_antes($1)::int as saldo';
+    const C = await criarUsuario(db);
+    const D = await criarUsuario(db);
+    await inserirComo(C, ['RECEITA', 'Salário', 'Salário', 100000, '2026-10-05']);
+    await inserirComo(C, ['DESPESA', 'Aluguel', 'Moradia', 30000, '2026-10-31']);
+    await inserirComo(C, ['DESPESA', 'Mercado', 'Alimentação', 5000, '2026-11-01']);
+    await inserirComo(D, ['RECEITA', 'Salário', 'Salário', 999999, '2026-10-05']);
+
+    expect(await comoUsuario(db, C, SALDO, ['2026-11-01'])).toEqual([{ saldo: 70000 }]);
+    expect(await comoUsuario(db, C, SALDO, ['2026-12-01'])).toEqual([{ saldo: 65000 }]);
+    expect(await comoUsuario(db, C, SALDO, ['2026-10-01'])).toEqual([{ saldo: 0 }]);
+    await expect(comoUsuario(db, null, SALDO, ['2026-11-01'])).rejects.toThrow(/permission denied for function/);
+  });
+
   it('apagar o usuário apaga os lançamentos dele', async () => {
     const C = await criarUsuario(db);
     await inserirComo(C);
