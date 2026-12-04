@@ -20,8 +20,10 @@ npx supabase db push --dry-run --yes --remote="$DATABASE_URL"
 npx supabase db push --yes --remote="$DATABASE_URL"
 ```
 
-Conexões ficam fora do git: `.env.supabase-dev` (projeto dev) e `.env.supabase` (produção), cada um com
-`DATABASE_URL=`. Toda migração vai primeiro ao dev; produção só depois, e nunca com comando destrutivo sem conferir dados.
+A conexão fica fora do git: `.env.supabase` (produção) com `DATABASE_URL=`. **Não há projeto de dev** (a conta grátis
+tem 2 projetos e o outro é do lista-compras): toda migração passa por `npm test` (PGlite) → `--dry-run` → produção, e
+nunca com comando destrutivo sem conferir os dados. Conferência no navegador só com contas de teste `@teste.dev`,
+apagadas no fim.
 
 ## Modelo de segurança (o que atravessa arquivos)
 
